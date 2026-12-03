@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mi calendario de adviento</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { min-height: 100vh; background: linear-gradient(#14254a, #2b4a78); font-family: Georgia, serif; color: #fff; padding: 24px 16px 48px; }
+  h1 { text-align: center; font-size: clamp(1.7rem, 5vw, 2.8rem); }
+  .sub { text-align: center; margin: 8px 0 26px; opacity: .85; }
+  #calendario { display: grid; grid-template-columns: repeat(6, 1fr); grid-auto-rows: var(--celda); grid-auto-flow: dense; gap: 14px; max-width: 840px; margin: auto; --celda: 120px; }
+  .grande { grid-column: span 2; grid-row: span 2; }
+  .ancha { grid-column: span 2; }
+  .alta { grid-row: span 2; }
+  @media (max-width: 700px) { #calendario { grid-template-columns: repeat(4, 1fr); gap: 9px; --celda: 82px; } }
+
+  .caja { position: relative; border: 0; background: none; cursor: pointer; perspective: 700px; font: inherit; color: inherit; min-width: 0; }
+  .interior, .puerta, .portada { position: absolute; }
+  .interior { inset: 0; border-radius: 10px; background: radial-gradient(#fff3c4, #d99a3d); box-shadow: inset 0 0 18px #6b3d0a, 0 6px 14px #0006; }
+  .regalo { position: absolute; inset: 0; display: grid; place-items: center; font-size: 2.4rem; opacity: 0; transform: scale(.2); z-index: 3; filter: drop-shadow(0 6px 5px #0007); pointer-events: none; }
+  .puerta { top: 0; bottom: 0; width: 50%; overflow: hidden; transition: transform 1s cubic-bezier(.5,0,.2,1); z-index: 2; backface-visibility: visible; }
+  .izq { left: 0; transform-origin: left; border-radius: 10px 0 0 10px; }
+  .der { right: 0; transform-origin: right; border-radius: 0 10px 10px 0; }
+  /* Cada puerta muestra la mitad de la portada */
+  .portada { top: 0; bottom: 0; width: 200%; background: var(--color); display: grid; place-items: center; }
+  .izq .portada { left: 0; }
+  .der .portada { right: 0; }
+  .portada::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 45%, #ffffffb0 45% 55%, transparent 55%), linear-gradient(transparent 45%, #ffffffb0 45% 55%, transparent 55%); }
+  .portada img { position: absolute; width: 100%; height: 100%; object-fit: cover; }
+  .numero { position: relative; z-index: 1; background: #fff; color: #8b1e2d; border-radius: 50%; width: 38px; height: 38px; display: grid; place-items: center; font-weight: bold; font-size: 1.1rem; box-shadow: 0 2px 6px #0006; }
+
+  .caja:not(.abierta):hover { transform: translateY(-3px); }
+  .caja.abierta { z-index: 1; }
+  .abierta .izq { transform: rotateY(-112deg); }
+  .abierta .der { transform: rotateY(112deg); }
+  .abierta .regalo { opacity: 1; transform: scale(1); }
+  .abriendo .regalo { animation: salir 1.2s .35s both cubic-bezier(.2,.8,.3,1); }
+  @keyframes salir {
+    0% { opacity: 0; transform: scale(.2); }
+    60% { opacity: 1; transform: translateY(-22px) scale(1.7) rotate(-8deg); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+  .temblor { animation: temblor .4s; }
+  @keyframes temblor { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+
+  dialog { margin: auto; border: 0; border-radius: 14px; padding: 28px 24px; width: min(92vw, 480px); max-height: 85vh; background: #fffaf0; color: #3b2a20; text-align: center; font-family: Georgia, serif; }
+  dialog[open] { animation: aparecer .35s; }
+  @keyframes aparecer { from { opacity: 0; transform: scale(.7); } }
+  dialog::backdrop { background: #000a; }
+  dialog h2 { margin-bottom: 16px; color: #8b1e2d; }
+  #texto { white-space: pre-wrap; line-height: 1.7; text-align: left; }
+  #foto { max-width: 100%; margin-top: 14px; border-radius: 8px; }
+  dialog button { margin-top: 20px; padding: 10px 24px; border: 0; border-radius: 30px; background: #8b1e2d; color: #fff; cursor: pointer; font: inherit; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<h1>Mi calendario de adviento</h1>
+<p class="sub">Una cartita para cada día, hasta Navidad ❤</p>
+<main id="calendario"></main>
+
+<dialog id="ventana">
+  <h2 id="titulo"></h2>
+  <p id="texto"></p>
+  <img id="foto" alt="Carta" hidden>
+  <form method="dialog"><button>Cerrar</button></form>
+</dialog>
+
+<script>
+/* ========= PERSONALIZA AQUÍ ========= */
+const ANIO = 2026;
+const MODO_PRUEBA = false;   // true = abre cualquier día (ponlo en false antes de regalarlo)
+
+// Escribe cada carta entre las comillas invertidas ` `. Puedes usar varias líneas.
+const CARTAS = {
+  1: `Hola, pequeña.
+
+  Espero que cuando estes leyendo esto estes en un espacio tranquilo y en cual nadie de moleste.
+
+  Seguro te estarás preguntando: ¿Por qué Renato me hizo este calendario? Y estás en todo tu derecho.
+
+  Lo hice porque es algo bonito que incluso tenia pesando desde comienzos de mayo (para que veas como 
+  me puedo organizar tan bien solo por la persona que me importa).
+  
+  No sé si te gustará todo este, pero es algo en lo que llevaba trabajando un buen tiempo en mis ratos 
+  libres.
+  
+  Esta primera carta es un preambulo de las demás que vienen dentro de este calendario de adviento que 
+  te acompañará este diciembre.
+  
+  Te mando un besito esquimal a la distacion y tu día sea lo más bonito posible.
+  
+  Atte. Renato`,
+  2: `Escribe aquí tu carta del día 2.`,
+  3: `Escribe aquí tu carta del día 3.`,
+  4: `Escribe aquí tu carta del día 4.`,
+  5: `Escribe aquí tu carta del día 5.`,
+  6: `Escribe aquí tu carta del día 6.`,
+  7: `Escribe aquí tu carta del día 7.`,
+  8: `Escribe aquí tu carta del día 8.`,
+  9: `Escribe aquí tu carta del día 9.`,
+  10: `Escribe aquí tu carta del día 10.`,
+  11: `Escribe aquí tu carta del día 11.`,
+  12: `Escribe aquí tu carta del día 12.`,
+  13: `Escribe aquí tu carta del día 13.`,
+  14: `Escribe aquí tu carta del día 14.`,
+  15: `Escribe aquí tu carta del día 15.`,
+  16: `Escribe aquí tu carta del día 16.`,
+  17: `Escribe aquí tu carta del día 17.`,
+  18: `Escribe aquí tu carta del día 18.`,
+  19: `Escribe aquí tu carta del día 19.`,
+  20: `Escribe aquí tu carta del día 20.`,
+  21: `Escribe aquí tu carta del día 21.`,
+  22: `Escribe aquí tu carta del día 22.`,
+  23: `Escribe aquí tu carta del día 23.`,
+  24: `Escribe aquí tu carta del día 24.`,
+  25: `Escribe aquí tu carta del día 25. ¡Feliz Navidad!`
+};
+
+// Si tu carta es una foto o escaneo, ponla así:  1: "cartas/1.jpg",
+const FOTOS_CARTAS = {};
+
+// Portadas: guarda tus imágenes en una carpeta "portadas" como 1.jpg, 2.jpg ... 25.jpg
+const portada = dia => `portadas/${dia}.jpg`;
+/* ==================================== */
+
+const ORDEN = [7,19,3,12,25,1,16,9,22,5,14,2,24,11,18,6,21,8,15,4,23,10,17,13,20];
+const TAMANOS = { 25:"grande", 7:"grande", 9:"grande", 14:"grande", 18:"grande",
+  3:"ancha", 5:"ancha", 21:"ancha", 10:"ancha", 19:"alta", 16:"alta", 11:"alta", 4:"alta" };
+const COLORES = ["#b3263a", "#1f6b4a", "#c58a1c", "#3d5a99", "#7a3b78"];
+const ICONOS = ["💌", "🎁", "💝", "✉️"];
+
+const CLAVE = `adviento-${ANIO}${MODO_PRUEBA ? "-prueba" : ""}`;
+let abiertas = [];
+try { abiertas = JSON.parse(localStorage.getItem(CLAVE)) || []; } catch (e) {}
+const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(abiertas)); } catch (e) {} };
+
+const $ = id => document.getElementById(id);
+const disponible = dia => MODO_PRUEBA || new Date() >= new Date(ANIO, 11, dia);
+
+function mostrar(titulo, texto, foto) {
+  $("titulo").textContent = titulo;
+  $("texto").textContent = texto;
+  $("foto").hidden = !foto;
+  if (foto) $("foto").src = foto; else $("foto").removeAttribute("src");
+  if (!$("ventana").open) $("ventana").showModal();
+}
+const leer = dia => mostrar(`Día ${dia}`, FOTOS_CARTAS[dia] ? "" : CARTAS[dia], FOTOS_CARTAS[dia]);
+
+ORDEN.forEach((dia, i) => {
+  const caja = document.createElement("button");
+  caja.className = `caja ${TAMANOS[dia] || ""}`;
+  caja.setAttribute("aria-label", `Día ${dia}`);
+  caja.style.setProperty("--color", COLORES[i % COLORES.length]);
+  const cara = `<span class="portada"><img src="${portada(dia)}" alt=""><span class="numero">${dia}</span></span>`;
+  caja.innerHTML = `<span class="interior"></span><span class="puerta izq">${cara}</span><span class="puerta der">${cara}</span><span class="regalo">${ICONOS[dia % ICONOS.length]}</span>`;
+  // Si no existe la imagen, queda la portada de colores
+  caja.querySelectorAll("img").forEach(img => img.onerror = () => img.remove());
+  if (abiertas.includes(dia)) caja.classList.add("abierta");
+
+  let ocupada = false;
+  caja.onclick = () => {
+    if (ocupada) return;
+    if (caja.classList.contains("abierta")) return leer(dia);
+    if (!disponible(dia)) {
+      caja.classList.add("temblor");
+      setTimeout(() => caja.classList.remove("temblor"), 400);
+      return mostrar("🔒 Todavía no", `No se podrá abrir hasta el ${dia} de diciembre`);
+    }
+    ocupada = true;
+    caja.classList.add("abierta", "abriendo");
+    abiertas.push(dia);
+    guardar();
+    setTimeout(() => { ocupada = false; caja.classList.remove("abriendo"); leer(dia); }, 1700);
+  };
+  $("calendario").appendChild(caja);
+});
+</script>
+</body>
+</html>
