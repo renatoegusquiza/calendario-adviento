@@ -32,8 +32,14 @@
 
   .caja:not(.abierta):hover { transform: translateY(-3px); }
   .caja.abierta { z-index: 1; }
-  .abierta .izq { transform: rotateY(-112deg); }
-  .abierta .der { transform: rotateY(112deg); }
+ /* Cajita abierta: las puertas quedan entrecerradas */
+  .abierta .izq { transform: rotateY(-35deg); }
+  .abierta .der { transform: rotateY(35deg); }
+  .abierta .puerta { filter: brightness(.8); }
+  .abriendo .izq { animation: abrirIzq 1.5s ease-in-out; }
+  .abriendo .der { animation: abrirDer 1.5s ease-in-out; }
+  @keyframes abrirIzq { 0% { transform: rotateY(0); } 60% { transform: rotateY(-75deg); } }
+  @keyframes abrirDer { 0% { transform: rotateY(0); } 60% { transform: rotateY(75deg); } }
   .abierta .regalo { opacity: 1; transform: scale(1); }
   .abriendo .regalo { animation: salir 1.2s .35s both cubic-bezier(.2,.8,.3,1); }
   @keyframes salir {
