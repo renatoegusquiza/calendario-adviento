@@ -321,7 +321,7 @@ ORDEN.forEach((dia, i) => {
     if (!disponible(dia)) {
       caja.classList.add("temblor");
       setTimeout(() => caja.classList.remove("temblor"), 400);
-      return mostrar("🔒 Todavía no", `No se podrá abrir hasta el ${dia} de diciembre`);
+      return mostrar("🔒 Todavía no, pequeña", `No se podrá abrir hasta el ${dia} de diciembre`);
     }
     ocupada = true;
     caja.classList.add("abierta", "abriendo");
